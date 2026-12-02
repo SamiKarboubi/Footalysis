@@ -1,3 +1,4 @@
+# Weights and large artefacts
 *.avi
 *.pt
 *.ckpt
@@ -6,3 +7,10 @@
 output_videos/
 runs/
 training/
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/

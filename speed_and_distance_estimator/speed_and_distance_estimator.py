@@ -1,7 +1,7 @@
 from utils.bbox_utils import measure_distance,get_foot_position
 import cv2
 
-class SpeedAndDistance_Estimator:
+class SpeedAndDistanceEstimator:
     def __init__(self):
         self.frame_window = 5
         self.frame_rate = 24
@@ -11,11 +11,14 @@ class SpeedAndDistance_Estimator:
         total_distance = {}
 
         for object,object_tracks in tracks.items():
-            if object == "ball" or object == "referee":
+            if object in ("ball", "referees"):
                 continue
             number_of_frames = len(object_tracks)
             for frame_num in range(0,number_of_frames,self.frame_window):
                 last_frame = min(frame_num + self.frame_window,number_of_frames-1)
+                if last_frame == frame_num:
+                    # Trailing window of a single frame: no elapsed time to measure
+                    continue
                 for track_id,_ in object_tracks[frame_num].items():
                     if track_id not in object_tracks[last_frame]:
                         continue
@@ -46,7 +49,7 @@ class SpeedAndDistance_Estimator:
         output_frames = []
         for frame_num, frame in enumerate(frames):
             for object,object_tracks in tracks.items():
-                if object == "ball" or object == "referee":
+                if object in ("ball", "referees"):
                     continue
                 for _,track_info in object_tracks[frame_num].items():
                     if 'speed' in track_info:

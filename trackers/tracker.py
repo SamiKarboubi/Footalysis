@@ -5,13 +5,14 @@ import os
 import numpy as np
 import pandas as pd
 import cv2
-import sys 
-sys.path.append('../')
 from utils.bbox_utils import get_center_of_bbox, get_bbox_width,get_foot_position
 
 class Tracker:
     def __init__(self, model_path):
-        self.model = YOLO(model_path) 
+        # The detector is loaded lazily: when tracks come from a stub,
+        # the pipeline runs without the model weights being present.
+        self.model_path = model_path
+        self.model = None
         self.tracker = sv.ByteTrack()
 
     def interpolate_ball_positions(self,ball_positions):
@@ -38,6 +39,8 @@ class Tracker:
 
 
     def detect_frames(self, frames):
+        if self.model is None:
+            self.model = YOLO(self.model_path)
         batch_size=20 
         detections = [] 
         for i in range(0,len(frames),batch_size):
@@ -150,7 +153,7 @@ class Tracker:
 
         return frame
 
-    def draw_traingle(self,frame,bbox,color):
+    def draw_triangle(self,frame,bbox,color):
         y= int(bbox[1])
         x,_ = get_center_of_bbox(bbox)
 
@@ -172,8 +175,11 @@ class Tracker:
         team_ball_control_till_frame = team_ball_control[:frame_num+1]
         team_1_num_frames = team_ball_control_till_frame[team_ball_control_till_frame==1].shape[0]
         team_2_num_frames = team_ball_control_till_frame[team_ball_control_till_frame==2].shape[0]
-        team_1 = team_1_num_frames/(team_1_num_frames+team_2_num_frames)
-        team_2 = team_2_num_frames/(team_2_num_frames+team_1_num_frames)
+        total_frames = team_1_num_frames + team_2_num_frames
+        if total_frames == 0:
+            return frame
+        team_1 = team_1_num_frames/total_frames
+        team_2 = team_2_num_frames/total_frames
 
         cv2.putText(frame,f"Team 1 Ball Control : {team_1*100:.2f}%",(1400,900),cv2.FONT_HERSHEY_SIMPLEX,1,(0,0,0),3)
         cv2.putText(frame,f"Team 2 Ball Control : {team_2*100:.2f}%",(1400,950),cv2.FONT_HERSHEY_SIMPLEX,1,(0,0,0),3)
@@ -195,14 +201,14 @@ class Tracker:
                 frame = self.draw_ellipse(frame, player["bbox"],color, track_id)
 
                 if player.get('has_ball',False):
-                    frame = self.draw_traingle(frame,player["bbox"],(0,0,255))
+                    frame = self.draw_triangle(frame,player["bbox"],(0,0,255))
             # Draw Referee
             for _, referee in referee_dict.items():
                 frame = self.draw_ellipse(frame, referee["bbox"],(0,255,255))
             
             # Draw ball 
             for track_id, ball in ball_dict.items():
-                frame = self.draw_traingle(frame, ball["bbox"],(0,255,0))
+                frame = self.draw_triangle(frame, ball["bbox"],(0,255,0))
 
 
             frame = self.draw_team_ball_control(frame,frame_num,team_ball_control)

@@ -2,8 +2,6 @@ import pickle
 import cv2
 import os
 import numpy as np
-import sys
-sys.path.append('../')
 from utils.bbox_utils import measure_distance,measure_xy_distance
 class CameraMovementEstimator:
     def __init__(self,frame):

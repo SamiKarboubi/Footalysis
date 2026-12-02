@@ -6,7 +6,7 @@ from team_assigner.team_assigner import TeamAssigner
 from player_ball_assigner.player_ball_assigner import PlayerBallAssigner
 from camera_movement_estimator.camera_movement_estimator import CameraMovementEstimator
 from view_transformer.view_transformer import ViewTransformer
-from speed_and_distance_estimator.speed_and_distance_estimator import SpeedAndDistance_Estimator
+from speed_and_distance_estimator.speed_and_distance_estimator import SpeedAndDistanceEstimator
 def main():
     # Read Video
     video_frames = read_video('input_videos/08fd33_4.mp4')
@@ -38,7 +38,7 @@ def main():
     tracks["ball"] = tracker.interpolate_ball_positions(tracks["ball"])
 
     #Speed and Distance Estimator
-    speed_and_distance_estimator = SpeedAndDistance_Estimator()
+    speed_and_distance_estimator = SpeedAndDistanceEstimator()
     speed_and_distance_estimator.add_speed_and_distance_to_tracks(tracks)
 
 
@@ -48,7 +48,8 @@ def main():
 
 
     # Assign Player Teams
-    team_assigner = TeamAssigner()
+    # Track IDs that colour clustering misassigns in this clip (goalkeepers)
+    team_assigner = TeamAssigner(team_overrides={98: 1, 150: 1, 137: 1, 191: 1})
     team_assigner.assign_team_color(video_frames[0], 
                                     tracks['players'][0])
     
@@ -72,7 +73,8 @@ def main():
             tracks['players'][frame_num][assigned_player]['has_ball'] = True
             team_ball_control.append(tracks['players'][frame_num][assigned_player]['team'])
         else:
-            team_ball_control.append(team_ball_control[-1])
+            # Nobody close enough to the ball: keep the last team in possession
+            team_ball_control.append(team_ball_control[-1] if team_ball_control else 0)
     team_ball_control = np.array(team_ball_control)
 
 

@@ -1,9 +1,12 @@
 from sklearn.cluster import KMeans
 
 class TeamAssigner:
-    def __init__(self):
+    def __init__(self, team_overrides=None):
         self.team_colors = {}
         self.player_team_dict = {}
+        # track_id -> team, for players the jersey colour clustering gets wrong
+        # (typically goalkeepers, whose kit matches neither team)
+        self.team_overrides = team_overrides or {}
     
     def get_clustering_model(self,image):
         # Reshape the image to 2D array
@@ -65,8 +68,7 @@ class TeamAssigner:
         team_id = self.kmeans.predict(player_color.reshape(1,-1))[0]
         team_id+=1
 
-        if player_id == 98 or player_id == 150 or player_id == 137 or player_id == 191:
-            team_id=1
+        team_id = self.team_overrides.get(player_id, team_id)
 
         self.player_team_dict[player_id] = team_id
 
